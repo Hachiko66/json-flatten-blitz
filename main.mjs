@@ -102,19 +102,25 @@ function walk(obj, node) {
       kids[key] = child;
     }
     const value = obj[key];
-    if (value !== null && typeof value === 'object') {
-      if (Array.isArray(value)) {
+    // One typeof per value, reused across the dispatch: this runs for
+    // every leaf in every row, so re-evaluating typeof in each branch
+    // (and a separate null test after the object test) is wasted work.
+    // JSON.parse yields only object/array/string/number/boolean/null,
+    // so the final else is exactly the boolean case.
+    const t = typeof value;
+    if (t === 'object') {
+      if (value === null) {
+        addLeaf(child, '');
+      } else if (Array.isArray(value)) {
         arrayLeaves.push(leafCell.length);
         addLeaf(child, value);
       } else {
         walk(value, child);
       }
-    } else if (typeof value === 'string') {
+    } else if (t === 'string') {
       addLeaf(child, quoteCell(value));
-    } else if (typeof value === 'number') {
+    } else if (t === 'number') {
       addLeaf(child, String(value));
-    } else if (value === null) {
-      addLeaf(child, '');
     } else {
       addLeaf(child, value ? 'true' : 'false');
     }
